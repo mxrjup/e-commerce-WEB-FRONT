@@ -93,7 +93,9 @@ export const navigation: NavSection[] = [
         roles: ['admin'], element: <CollaboratorsPage />,
       },
       {
-        path: '/mcp', label: 'Accès MCP', icon: <KeyOutlined />,
+        // Pas « /mcp » : sur le meme hote, l'Ingress envoie /mcp au serveur MCP. La page
+        // marchait depuis le menu, mais un rechargement tombait sur l'API (401 en JSON).
+        path: '/acces-mcp', label: 'Accès MCP', icon: <KeyOutlined />,
         roles: ['admin'], element: <McpPage />,
       },
       {

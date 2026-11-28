@@ -32,7 +32,7 @@ describe('the back-office', () => {
   })
 
   it('refuses an admin page to a collaborator who types its address', async () => {
-    renderRoutes(routes(), '/mcp', fakeAuth(['collaborator']))
+    renderRoutes(routes(), '/acces-mcp', fakeAuth(['collaborator']))
 
     expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeInTheDocument()
     expect(screen.getByText('Cette page est réservée aux administrateurs.')).toBeInTheDocument()
@@ -41,10 +41,13 @@ describe('the back-office', () => {
   it('opens the admin pages to an admin', async () => {
     // L'ecran charge ses donnees : une gateway factice repond des listes vides.
     fakeApi(() => ({ status: 200, body: [] }))
-    renderRoutes(routes(), '/mcp', fakeAuth(['collaborator', 'admin']))
+    renderRoutes(routes(), '/acces-mcp', fakeAuth(['collaborator', 'admin']))
 
     expect(await screen.findByRole('heading', { name: 'Accès MCP' })).toBeInTheDocument()
     expect(screen.getByText('Administrateur')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
+    const menu = await screen.findByRole('navigation', { name: 'Menu principal' })
+    expect(within(menu).getByRole('link', { name: /Accès MCP/ })).toHaveAttribute('href', '/acces-mcp')
   })
 
   it('answers an unknown address with a page, not a blank screen', async () => {
