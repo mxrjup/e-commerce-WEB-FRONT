@@ -192,9 +192,12 @@ page HTTPS ; elle renvoie dans l'application par `ecommerce://checkout-...`.
   (renommer une valeur la garde sur ses variantes ; une valeur utilisée ne se
   retire pas), un onglet chacun, l'onglet ouvert dans l'adresse
   (`/references?onglet=attributs`).
-- **Accès MCP** (`src/pages/mcp/`, `M04`, administrateurs) : créer un jeton
-  (affiché une seule fois), voir ses portées et sa dernière utilisation, le
-  révoquer.
+- **Accès MCP** (`/acces-mcp`, `src/pages/mcp/`, `M04`, administrateurs) :
+  créer un jeton (affiché une seule fois), voir ses portées et sa dernière
+  utilisation, le révoquer. Pas `/mcp` : sur le même hôte, l'Ingress envoie
+  `/mcp` au serveur MCP, et un rechargement de la page tombait sur son 401.
+  Aucune page ne doit prendre un chemin servi par un serveur (`/mcp`, `/sse`,
+  `/api`, `/auth`) : un test de `navigation.test.ts` le vérifie.
 - **Collaborateurs** (`src/pages/collaborators/`, `U08`, administrateurs) :
   inviter un compte avec un mot de passe temporaire, changer son rôle, le
   désactiver ou le réactiver. Jamais sur son propre compte, comme l'API.

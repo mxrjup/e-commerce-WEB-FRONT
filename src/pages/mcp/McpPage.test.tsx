@@ -21,7 +21,7 @@ const collaborators = on('GET', '/api/admin/users/collaborators', 200, [
 ])
 
 function open() {
-  return renderRoutes(routes(), '/mcp', fakeAuth(['collaborator', 'admin']))
+  return renderRoutes(routes(), '/acces-mcp', fakeAuth(['collaborator', 'admin']))
 }
 
 describe('the MCP panel (M04)', () => {
