@@ -194,7 +194,7 @@ export function OrderDetailPage() {
           )}
           <ConfirmDialog
             open={delivering}
-            title={`Marquer ${order.orderNumber} comme livrée ?`}
+            title={`Marquer ${order.orderNumber} comme livrée ?`}
             confirmLabel="Marquer livrée"
             error={deliverFailure}
             onClose={() => { setDelivering(false); setDeliverFailure(null) }}
