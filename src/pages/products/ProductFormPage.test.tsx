@@ -371,7 +371,7 @@ describe('the accessories of a product', () => {
 
   it('shows why the service refused, and keeps the choice', async () => {
     fakeApi(
-      on('PUT', `${PRODUCTS}/2/accessories`, 400, { status: 400, message: 'Le produit 24 n’existe pas' }),
+      on('PUT', `${PRODUCTS}/2/accessories`, 400, { status: 400, message: 'Unknown products: [24]' }),
       on('GET', `${PRODUCTS}/2`, 200, g915),
       catalog,
       ...references,
@@ -383,7 +383,7 @@ describe('the accessories of a product', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Repose-poignet Logitech/ }))
     await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer les accessoires' }))
 
-    expect(await within(section).findByText(/Le produit 24 n’existe pas/)).toBeInTheDocument()
+    expect(await within(section).findByText('Un des accessoires choisis n’existe plus : rechargez la page.')).toBeInTheDocument()
     expect(within(section).getByText('Repose-poignet Logitech')).toBeInTheDocument()
     expect(within(section).getByRole('button', { name: 'Enregistrer les accessoires' })).toBeEnabled()
   })

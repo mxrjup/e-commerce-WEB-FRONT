@@ -10,6 +10,7 @@ import {
   accessoriesPath, MAX_ACCESSORIES, productsPath, statusLabel, type Page, type ProductDetail, type ProductSummary,
   type Reference,
 } from './api'
+import { accessoryTranslations } from './productForm'
 import { Panel } from './ProductPanels'
 
 /** How many products the picker proposes for one search. */
@@ -88,7 +89,7 @@ export function AccessoriesSection({ product, onSaved }: {
       onSaved(result)
       notify('Accessoires enregistrés.')
     } catch (e) {
-      setError(errorMessage(e))
+      setError(errorMessage(e, accessoryTranslations))
     } finally {
       setSaving(false)
     }

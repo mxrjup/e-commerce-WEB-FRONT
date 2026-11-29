@@ -136,3 +136,10 @@ export const translations: Translation[] = [
   [/cannot go back to it/, () => 'Un produit qui a quitté le brouillon n’y revient pas : archivez-le pour le retirer de la boutique.'],
   [/^Only a draft can be deleted/, () => 'Seul un brouillon se supprime : archivez ce produit pour le retirer de la boutique.'],
 ]
+
+/** The messages of catalog-service for the accessories of a product, in French. */
+export const accessoryTranslations: Translation[] = [
+  [/^A product cannot be its own accessory$/, () => 'Un produit ne peut pas être son propre accessoire.'],
+  [/^Unknown products:/, () => 'Un des accessoires choisis n’existe plus : rechargez la page.'],
+  [/^A product has at most (\d+) accessories/, (max) => `Un produit a au plus ${max} accessoires : retirez-en un.`],
+]
