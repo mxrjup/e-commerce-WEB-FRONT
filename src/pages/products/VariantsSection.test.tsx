@@ -27,7 +27,7 @@ const noirAzerty: AdminVariant = {
 const draft: ProductDetail = {
   id: 4, title: 'Clavier K2', slug: 'clavier-k2', description: null, status: 'BROUILLON',
   brand: { id: 3, name: 'Logitech' }, category: { id: 7, name: 'Claviers' }, vatRate: { id: 1, label: 'Taux normal', rate: 20 },
-  universes: [], specifications: [], variants: [noirAzerty], createdAt: '2026-11-23T08:00:00Z', updatedAt: '2026-11-23T08:00:00Z',
+  universes: [], specifications: [], accessories: [], variants: [noirAzerty], createdAt: '2026-11-23T08:00:00Z', updatedAt: '2026-11-23T08:00:00Z',
 }
 
 const references = [

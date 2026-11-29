@@ -19,6 +19,7 @@ import { monoFont } from '../../theme'
 import { NotFoundPage } from '../NotFoundPage'
 import { PATHS, type Brand, type Category, type Universe, type VatRate } from '../references/api'
 import { categoryTree } from '../references/categoryTree'
+import { AccessoriesSection } from './AccessoriesSection'
 import { PRODUCTS, productPath, type ProductDetail, type ProductStatus } from './api'
 import { Panel, StatusPanel } from './ProductPanels'
 import {
@@ -322,6 +323,8 @@ function ProductEditor({ initial, references }: { initial: ProductDetail | null;
                 />
               </Stack>
             </Panel>
+            {/* Seulement pour un produit qui existe : sans id, rien a quoi rattacher ses accessoires. */}
+            {product && <AccessoriesSection key={product.id} product={product} onSaved={setProduct} />}
           </Stack>
         </Grid>
       </Grid>
