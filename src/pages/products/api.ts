@@ -95,6 +95,8 @@ export type ProductDetail = {
   universes: Reference[]
   specifications: Specification[]
   variants: AdminVariant[]
+  /** The products suggested with this one, on its shop sheet and in the cart: id and title, sorted by title. */
+  accessories: Reference[]
   createdAt: string
   updatedAt: string
 }
@@ -117,6 +119,13 @@ export type ProductRequest = {
 
 export const productPath = (id: number) => `${PRODUCTS}/${id}`
 export const variantsPath = (productId: number) => `${productPath(productId)}/variants`
+/**
+ * PUT { productIds } replaces the whole list of accessories and answers the
+ * product. The service refuses the product itself, an unknown id, or more
+ * than MAX_ACCESSORIES.
+ */
+export const accessoriesPath = (productId: number) => `${productPath(productId)}/accessories`
+export const MAX_ACCESSORIES = 8
 export const variantPath = (id: number) => `/api/admin/catalog/variants/${id}`
 
 /** The photos of a variant (C06): upload one (multipart, field `file`), delete one, or send the new order. */
