@@ -15,6 +15,14 @@ const orders = [
     status: 'IN_PREPARATION',
     deliveryMode: 'EXPRESS',
     shippingAddressId: 21,
+    shippingAddress: {
+      recipient: 'Wassim Ben Nacef',
+      street: '4 place albert 1er',
+      complement: null,
+      zipCode: '34090',
+      city: 'Montpellier',
+      country: 'France',
+    },
     totalExclTax: 100,
     totalInclTax: 120,
     createdAt: '2026-11-18T10:30:00Z',
@@ -81,9 +89,23 @@ describe('O13 — back-office des commandes', () => {
     expect(screen.getByText('#4')).toBeInTheDocument()
     expect(screen.getByText('120,00 €')).toBeInTheDocument()
     expect(screen.getByText('20,00 %')).toBeInTheDocument()
+    const address = screen.getByLabelText('Adresse de livraison')
+    expect(within(address).getByText('Wassim Ben Nacef')).toBeInTheDocument()
+    expect(within(address).getByText('4 place albert 1er')).toBeInTheDocument()
+    expect(within(address).getByText('34090 Montpellier')).toBeInTheDocument()
+    expect(within(address).getByText('France')).toBeInTheDocument()
+    expect(screen.queryByText('#21')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Commandes' }))
     expect(await screen.findByRole('heading', { name: 'Commandes' })).toBeInTheDocument()
+  })
+
+  it('shows the address number of an order placed before addresses were copied', async () => {
+    fakeApi(on('GET', `${ORDERS}/11`, 200, orders[1]))
+    open('/orders/11')
+
+    expect(await screen.findByRole('heading', { name: 'CMD-2026-000011' })).toBeInTheDocument()
+    expect(screen.getByText('#22')).toBeInTheDocument()
   })
 
   it('shows a load failure with retry', async () => {

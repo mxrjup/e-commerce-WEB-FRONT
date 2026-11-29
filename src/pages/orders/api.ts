@@ -13,6 +13,16 @@ export type OrderItem = {
   subTotalInclTax: number
 }
 
+/** The delivery address copied into the order at checkout. */
+export type ShippingAddress = {
+  recipient: string | null
+  street: string | null
+  complement: string | null
+  zipCode: string
+  city: string
+  country: string
+}
+
 export type AdminOrder = {
   id: number
   orderNumber: string
@@ -20,6 +30,8 @@ export type AdminOrder = {
   status: OrderStatus
   deliveryMode: string
   shippingAddressId: number | null
+  /** Null for orders placed before the address was copied into the order. */
+  shippingAddress?: ShippingAddress | null
   totalExclTax: number
   totalInclTax: number
   createdAt: string
@@ -54,6 +66,12 @@ export function deliveryModeLabel(mode: string | null): string {
     RELAY_POINT: 'Relais',
   }
   return mode ? (labels[mode] ?? mode) : '—'
+}
+
+/** The lines of the address as written on a parcel, empty ones left out. */
+export function addressLines(address: ShippingAddress): string[] {
+  return [address.recipient, address.street, address.complement, `${address.zipCode} ${address.city}`, address.country]
+    .filter((line): line is string => Boolean(line && line.trim()))
 }
 
 export function ordersApi(api: Api) {

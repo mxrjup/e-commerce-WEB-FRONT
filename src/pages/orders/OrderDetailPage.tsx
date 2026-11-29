@@ -12,7 +12,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 import { formatDateTime, formatPercent, formatPrice } from '../../lib/format'
 import { monoFont } from '../../theme'
-import { deliveryModeLabel, orderStatusPresentation, ordersApi, type AdminOrder } from './api'
+import { addressLines, deliveryModeLabel, orderStatusPresentation, ordersApi, type AdminOrder } from './api'
 
 export function OrderDetailPage() {
   const api = useApi()
@@ -78,7 +78,17 @@ export function OrderDetailPage() {
                 <Divider />
                 <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <Typography variant="body2" color="text.secondary">Adresse de livraison</Typography>
-                  <Typography variant="body2" sx={{ fontFamily: monoFont }}>#{order.shippingAddressId ?? '—'}</Typography>
+                  {order.shippingAddress ? (
+                    // L'adresse copiee a l'achat : celle ou le colis part, meme si le client a change son carnet depuis.
+                    <Box aria-label="Adresse de livraison" sx={{ textAlign: 'right' }}>
+                      {addressLines(order.shippingAddress).map((line) => (
+                        <Typography key={line} variant="body2" sx={{ fontWeight: 600 }}>{line}</Typography>
+                      ))}
+                    </Box>
+                  ) : (
+                    // Commande passee avant la copie de l'adresse : seul son numero dans le carnet du client est connu.
+                    <Typography variant="body2" sx={{ fontFamily: monoFont }}>#{order.shippingAddressId ?? '—'}</Typography>
+                  )}
                 </Stack>
               </Stack>
             </Paper>
