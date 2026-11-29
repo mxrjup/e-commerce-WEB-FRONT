@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes'
 import { fakeApi, on } from '../../test/fakeApi'
 import { fakeAuth, renderRoutes } from '../../test/renderWithAuth'
-import { PRODUCTS, unitPriceInclTax, type AdminVariant, type ProductDetail } from './api'
+import { PRODUCTS, unitPriceInclTax, type AdminVariant, type ProductDetail, type ProductSummary } from './api'
 
 // Sans delai entre les touches : ces tests remplissent toute une fiche, et les petits delais
 // s'additionnaient jusqu'a depasser le temps imparti sur une machine chargee.
@@ -23,7 +23,7 @@ const g915: ProductDetail = {
   status: 'PUBLIE', brand: { id: 3, name: 'Logitech' }, category: { id: 7, name: 'Claviers' },
   vatRate: { id: 1, label: 'Taux normal', rate: 20 }, universes: [{ id: 1, name: 'Gaming' }],
   specifications: [{ key: 'Switches', value: 'GL Tactile' }, { key: 'Garantie', value: '2 ans' }],
-  variants: [variant], createdAt: '2026-11-19T11:00:00Z', updatedAt: '2026-11-20T09:15:00Z',
+  variants: [variant], accessories: [], createdAt: '2026-11-19T11:00:00Z', updatedAt: '2026-11-20T09:15:00Z',
 }
 const draft: ProductDetail = { ...g915, id: 4, title: 'Clavier Écho K2', slug: 'clavier-echo-k2', status: 'BROUILLON', variants: [] }
 
@@ -259,6 +259,151 @@ describe('the product form (C16)', () => {
     open('/products/99')
 
     expect(await screen.findByText(/Ce produit n’existe pas, ou plus/)).toBeInTheDocument()
+  })
+})
+
+/** A row of the product list, as the picker of accessories receives it. */
+function summary(id: number, title: string, status: ProductSummary['status'] = 'PUBLIE'): ProductSummary {
+  return {
+    id, title, slug: `produit-${id}`, status, brand: { id: 3, name: 'Logitech' }, category: { id: 7, name: 'Claviers' },
+    variantCount: 1, priceFromExclTax: 49.9, totalStock: 10, lowStock: false, updatedAt: '2026-11-20T09:15:00Z',
+  }
+}
+
+/**
+ * The product list searched by the picker: the titles containing the text
+ * typed, like catalog-service. The product itself and an accessory already
+ * chosen are in the answer: the screen must leave them out.
+ */
+function searchable(...products: ProductSummary[]) {
+  return (call: { method: string; path: string }) => {
+    if (call.method !== 'GET' || !call.path.startsWith(`${PRODUCTS}?`)) return undefined
+    const search = (new URLSearchParams(call.path.split('?')[1]).get('search') ?? '').toLowerCase()
+    const content = products.filter((product) => product.title.toLowerCase().includes(search))
+    return { status: 200, body: { content, page: 0, size: 20, totalElements: content.length, totalPages: 1 } }
+  }
+}
+
+const withAccessories: ProductDetail = {
+  ...g915,
+  accessories: [{ id: 21, name: 'Logitech G Pro X Superlight' }, { id: 22, name: 'Tapis Logitech G640' }],
+}
+const catalog = searchable(
+  summary(2, 'Logitech G915 TKL'), summary(21, 'Logitech G Pro X Superlight'),
+  summary(23, 'Logitech G435 casque', 'BROUILLON'), summary(24, 'Repose-poignet Logitech'),
+)
+
+describe('the accessories of a product', () => {
+  beforeAll(async () => {
+    await import('./ProductFormPage')
+  }, 60_000)
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('shows the accessories the product already has, and nothing to save yet', async () => {
+    fakeApi(on('GET', `${PRODUCTS}/2`, 200, withAccessories), ...references)
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    const list = within(section).getByRole('list', { name: 'Accessoires choisis' })
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Logitech G Pro X Superlight', 'Tapis Logitech G640'])
+    expect(within(section).getByText(/Maximum 8/)).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Enregistrer les accessoires' })).toBeDisabled()
+  })
+
+  it('says when there is none', async () => {
+    fakeApi(on('GET', `${PRODUCTS}/2`, 200, g915), ...references)
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    expect(within(section).getByText('Aucun accessoire pour l’instant.')).toBeInTheDocument()
+  })
+
+  it('adds one through the picker, which leaves out the product itself and those already chosen, and sends the whole list', async () => {
+    const updated = {
+      ...withAccessories,
+      accessories: [...withAccessories.accessories, { id: 23, name: 'Logitech G435 casque' }].sort((a, b) => a.name.localeCompare(b.name)),
+    }
+    const api = fakeApi(on('PUT', `${PRODUCTS}/2/accessories`, 200, updated), on('GET', `${PRODUCTS}/2`, 200, withAccessories), catalog, ...references)
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    await userEvent.type(within(section).getByRole('combobox', { name: 'Ajouter un accessoire' }), 'logitech g')
+    const option = await screen.findByRole('option', { name: /Logitech G435 casque/ })
+    // Un brouillon est propose, mais on le dit : il n'apparaitra pas dans la boutique tant qu'il n'est pas publie.
+    expect(option).toHaveTextContent('Brouillon')
+    expect(screen.queryByRole('option', { name: /G915/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Superlight/ })).not.toBeInTheDocument()
+
+    await userEvent.click(option)
+    expect(within(section).getByRole('combobox', { name: 'Ajouter un accessoire' })).toHaveValue('')
+    expect(within(section).getByText('Logitech G435 casque')).toBeInTheDocument()
+    await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer les accessoires' }))
+
+    expect(await screen.findByText('Accessoires enregistrés.')).toBeInTheDocument()
+    // Toute la liste part, pas seulement l'ajout ; l'ordre n'a pas d'importance, le service trie par nom.
+    expect(api.writes()).toEqual([{ method: 'PUT', path: `${PRODUCTS}/2/accessories`, body: { productIds: expect.any(Array) } }])
+    expect((api.writes()[0].body as { productIds: number[] }).productIds.toSorted()).toEqual([21, 22, 23])
+    expect(within(section).getByRole('button', { name: 'Enregistrer les accessoires' })).toBeDisabled()
+    // La fiche elle-meme n'a pas bouge : son bouton reste grise.
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+
+  it('removes one', async () => {
+    const api = fakeApi(
+      on('PUT', `${PRODUCTS}/2/accessories`, 200, { ...withAccessories, accessories: [{ id: 22, name: 'Tapis Logitech G640' }] }),
+      on('GET', `${PRODUCTS}/2`, 200, withAccessories),
+      ...references,
+    )
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    await userEvent.click(within(section).getByRole('button', { name: 'Retirer Logitech G Pro X Superlight' }))
+    expect(within(section).queryByText('Logitech G Pro X Superlight')).not.toBeInTheDocument()
+    await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer les accessoires' }))
+
+    expect(await screen.findByText('Accessoires enregistrés.')).toBeInTheDocument()
+    expect(api.writes()).toEqual([{ method: 'PUT', path: `${PRODUCTS}/2/accessories`, body: { productIds: [22] } }])
+  })
+
+  it('shows why the service refused, and keeps the choice', async () => {
+    fakeApi(
+      on('PUT', `${PRODUCTS}/2/accessories`, 400, { status: 400, message: 'Le produit 24 n’existe pas' }),
+      on('GET', `${PRODUCTS}/2`, 200, g915),
+      catalog,
+      ...references,
+    )
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    await userEvent.type(within(section).getByRole('combobox', { name: 'Ajouter un accessoire' }), 'repose')
+    await userEvent.click(await screen.findByRole('option', { name: /Repose-poignet Logitech/ }))
+    await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer les accessoires' }))
+
+    expect(await within(section).findByText(/Le produit 24 n’existe pas/)).toBeInTheDocument()
+    expect(within(section).getByText('Repose-poignet Logitech')).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Enregistrer les accessoires' })).toBeEnabled()
+  })
+
+  it('stops at 8', async () => {
+    const eight = Array.from({ length: 8 }, (_, index) => ({ id: 30 + index, name: `Accessoire ${index + 1}` }))
+    fakeApi(on('GET', `${PRODUCTS}/2`, 200, { ...g915, accessories: eight }), ...references)
+    open('/products/2')
+
+    const section = await screen.findByRole('region', { name: 'Accessoires associés' })
+    expect(within(section).getByRole('combobox', { name: 'Ajouter un accessoire' })).toBeDisabled()
+    expect(within(section).getByText(/Maximum atteint/)).toBeInTheDocument()
+  })
+
+  it('is not on the creation page: a new product has nothing to attach them to', async () => {
+    fakeApi(...references)
+    open('/products/nouveau')
+
+    expect(await screen.findByRole('textbox', { name: 'Titre' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Accessoires associés' })).not.toBeInTheDocument()
   })
 })
 
