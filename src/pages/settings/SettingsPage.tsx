@@ -87,7 +87,7 @@ export function SettingsPage() {
         required={field.required}
         error={Boolean(error)}
         helperText={error ?? field.help}
-        type={field.kind === 'email' ? 'email' : field.kind === 'url' ? 'url' : 'text'}
+        type={field.kind === 'email' ? 'email' : field.kind === 'url' ? 'url' : field.kind === 'phone' ? 'tel' : 'text'}
         multiline={field.kind === 'long'}
         minRows={field.kind === 'long' ? 3 : undefined}
         fullWidth
