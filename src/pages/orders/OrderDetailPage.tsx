@@ -196,6 +196,7 @@ export function OrderDetailPage() {
             open={delivering}
             title={`Marquer ${order.orderNumber} comme livrée ?`}
             confirmLabel="Marquer livrée"
+            danger={false}
             error={deliverFailure}
             onClose={() => { setDelivering(false); setDeliverFailure(null) }}
             onConfirm={async () => {
