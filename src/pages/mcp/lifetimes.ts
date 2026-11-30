@@ -1,11 +1,13 @@
-/** How long a token lives. Unlimited is offered, not suggested: a forgotten token stays open. */
+/** How long a token lives: one year at most, as the MCP service requires (audit A-19, a forgotten token must close). */
 export const LIFETIMES = [
   { value: '30', label: '30 jours' },
   { value: '90', label: '90 jours' },
   { value: '365', label: '1 an' },
   { value: 'date', label: 'Jusqu’à une date…' },
-  { value: 'never', label: 'Sans expiration' },
 ] as const
+
+/** The longest lifetime the MCP service accepts. */
+export const MAX_LIFETIME_DAYS = 365
 
 export type Lifetime = (typeof LIFETIMES)[number]['value']
 
@@ -17,9 +19,8 @@ function endOfDay(date: string): Date {
   return new Date(year, month - 1, day, 23, 59, 59)
 }
 
-/** When the token expires, or null for never (or a date not chosen yet). */
+/** When the token expires, or null while no date is chosen. */
 export function expiryOf(lifetime: Lifetime, date: string, now: number): Date | null {
-  if (lifetime === 'never') return null
   if (lifetime === 'date') return date ? endOfDay(date) : null
   return new Date(now + Number(lifetime) * DAY)
 }

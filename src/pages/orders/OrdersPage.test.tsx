@@ -136,6 +136,20 @@ describe('O13 — back-office des commandes', () => {
     ])
   })
 
+  it('shows the customer name, e-mail and a link to the customer page (audit A-22)', async () => {
+    fakeApi(
+      on('GET', `${ORDERS}/12`, 200, orders[0]),
+      (call) => call.path.startsWith('/api/admin/users?')
+        ? { status: 200, body: { content: [{ id: 7, authProviderId: 's', email: 'camille@shop.test', firstName: 'Camille', lastName: 'Durand', phone: null }], page: 0, size: 100, totalElements: 1, totalPages: 1 } }
+        : undefined,
+    )
+    open('/orders/12')
+
+    expect(await screen.findByText('Camille Durand')).toBeInTheDocument()
+    expect(screen.getByText('camille@shop.test')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir la fiche client' })).toHaveAttribute('href', '/customers/7')
+  })
+
   it('shows the address number of an order placed before addresses were copied', async () => {
     fakeApi(on('GET', `${ORDERS}/11`, 200, orders[1]))
     open('/orders/11')
