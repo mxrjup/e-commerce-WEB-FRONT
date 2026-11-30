@@ -29,7 +29,7 @@ export type SettingsRequest = Omit<StoreSettings, 'updatedAt'>
 export type SettingsKey = keyof SettingsRequest
 export type SettingsForm = Record<SettingsKey, string>
 
-type Kind = 'text' | 'long' | 'email' | 'url' | 'money' | 'currency' | 'siret'
+type Kind = 'text' | 'long' | 'email' | 'url' | 'money' | 'currency' | 'siret' | 'phone'
 
 export type Field = { key: SettingsKey; label: string; kind: Kind; required?: boolean; help?: string; max?: number }
 
@@ -47,6 +47,14 @@ const currency: Check = (value) => (/^[A-Za-z]{3}$/.test(value.trim()) ? null : 
 const siret: Check = (value) =>
   !value.trim() || /^\d{14}$/.test(value.replace(/\s/g, '')) ? null : '14 chiffres.'
 
+/** Same rule as user-service: digits, spaces, dots, dashes, parentheses, a leading +, 8 to 15 digits. */
+const phone: Check = (value) => {
+  const text = value.trim()
+  if (!text) return null
+  const digits = text.replace(/\D/g, '').length
+  return /^\+?[0-9 .()-]+$/.test(text) && digits >= 8 && digits <= 15 ? null : 'Un numéro de téléphone, par exemple 04 67 00 00 00.'
+}
+
 /** The form, in sections. The text columns are varchar(255); SIRET and VAT number 32. */
 export const SECTIONS: { title: string; description: string; fields: Field[] }[] = [
   {
@@ -55,7 +63,7 @@ export const SECTIONS: { title: string; description: string; fields: Field[] }[]
     fields: [
       { key: 'storeName', label: 'Nom de la boutique', kind: 'text', required: true },
       { key: 'contactEmail', label: 'E-mail de contact', kind: 'email', required: true },
-      { key: 'contactPhone', label: 'Téléphone', kind: 'text', max: 255 },
+      { key: 'contactPhone', label: 'Téléphone', kind: 'phone', max: 255 },
       { key: 'supportHours', label: 'Horaires du service client', kind: 'text', help: 'Par exemple « Du lundi au vendredi, 9 h – 18 h ».' },
       { key: 'postalAddress', label: 'Adresse postale', kind: 'long' },
     ],
@@ -94,6 +102,7 @@ export function validate(form: SettingsForm): Partial<Record<SettingsKey, string
     if (field.kind === 'email') checks.push(email)
     if (field.kind === 'url') checks.push(optionalUrl)
     if (field.kind === 'siret') checks.push(siret)
+    if (field.kind === 'phone') checks.push(phone)
     if (field.kind === 'money') checks.push(money)
     if (field.kind === 'currency') checks.push(currency)
     const error = check(form[field.key], ...checks)

@@ -1,18 +1,23 @@
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined'
+import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined'
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import {
   Alert, Box, Button, Divider, Paper, Skeleton, Stack, Table, TableBody, TableCell,
   TableHead, TableRow, Typography,
 } from '@mui/material'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 import { errorMessage } from '../../api/errors'
 import { useApi } from '../../api/useApi'
 import { useLoad } from '../../api/useLoad'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { useNotify } from '../../components/Notifications'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 import { formatDateTime, formatPercent, formatPrice } from '../../lib/format'
 import { monoFont } from '../../theme'
 import { addressLines, deliveryModeLabel, orderStatusPresentation, ordersApi, type AdminOrder } from './api'
+import { ShipDialog } from './ShipDialog'
 
 export function OrderDetailPage() {
   const api = useApi()
@@ -27,6 +32,10 @@ export function OrderDetailPage() {
   }, [client, numericId, validId])
 
   const { data: order, error, loading, reload } = useLoad(load)
+  const notify = useNotify()
+  const [shipping, setShipping] = useState(false)
+  const [delivering, setDelivering] = useState(false)
+  const [deliverFailure, setDeliverFailure] = useState<string | null>(null)
 
   if (!validId) {
     return (
@@ -70,6 +79,30 @@ export function OrderDetailPage() {
                   <Typography variant="body2" color="text.secondary">Statut</Typography>
                   {presentation && <StatusBadge tone={presentation.tone} label={presentation.label} />}
                 </Stack>
+                {order.status === 'IN_PREPARATION' && (
+                  <Button variant="contained" startIcon={<LocalShippingOutlined />} onClick={() => setShipping(true)} sx={{ alignSelf: 'flex-end' }}>
+                    Expédier
+                  </Button>
+                )}
+                {order.status === 'SHIPPED' && (
+                  <Button variant="outlined" startIcon={<TaskAltOutlined />} onClick={() => setDelivering(true)} sx={{ alignSelf: 'flex-end' }}>
+                    Marquer livrée
+                  </Button>
+                )}
+                {(order.carrier || order.trackingNumber) && (
+                  <>
+                    <Divider />
+                    <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                      <Typography variant="body2" color="text.secondary">Transporteur</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{order.carrier ?? '—'}</Typography>
+                    </Stack>
+                    <Divider />
+                    <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                      <Typography variant="body2" color="text.secondary">Numéro de suivi</Typography>
+                      <Typography variant="body2" sx={{ fontFamily: monoFont }}>{order.trackingNumber ?? '—'}</Typography>
+                    </Stack>
+                  </>
+                )}
                 <Divider />
                 <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <Typography variant="body2" color="text.secondary">Mode de livraison</Typography>
@@ -146,6 +179,39 @@ export function OrderDetailPage() {
               </Table>
             </Box>
           </Paper>
+
+          {shipping && (
+            <ShipDialog
+              order={order}
+              onClose={() => setShipping(false)}
+              onShip={async (carrier, trackingNumber) => {
+                await client.changeStatus(order.id, { status: 'SHIPPED', carrier, trackingNumber })
+                setShipping(false)
+                notify(`${order.orderNumber} est expédiée : le client est prévenu.`)
+                await reload()
+              }}
+            />
+          )}
+          <ConfirmDialog
+            open={delivering}
+            title={`Marquer ${order.orderNumber} comme livrée ?`}
+            confirmLabel="Marquer livrée"
+            danger={false}
+            error={deliverFailure}
+            onClose={() => { setDelivering(false); setDeliverFailure(null) }}
+            onConfirm={async () => {
+              try {
+                await client.changeStatus(order.id, { status: 'DELIVERED' })
+                setDelivering(false)
+                notify(`${order.orderNumber} est livrée.`)
+                await reload()
+              } catch (e) {
+                setDeliverFailure(errorMessage(e, [], 'Cette commande a changé de statut entre-temps : rechargez la page.'))
+              }
+            }}
+          >
+            À faire quand le colis est arrivé ou que le client a retiré sa commande. Ce statut est définitif.
+          </ConfirmDialog>
         </>
       ) : null}
     </>

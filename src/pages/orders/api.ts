@@ -1,4 +1,4 @@
-import type { Api } from '../../api/useApi'
+import { json, type Api } from '../../api/useApi'
 
 export type OrderStatus = 'NEW' | 'IN_PREPARATION' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
 
@@ -32,6 +32,9 @@ export type AdminOrder = {
   shippingAddressId: number | null
   /** Null for orders placed before the address was copied into the order. */
   shippingAddress?: ShippingAddress | null
+  /** Filled when the order is shipped; may stay empty for a store pickup. */
+  carrier?: string | null
+  trackingNumber?: string | null
   totalExclTax: number
   totalInclTax: number
   createdAt: string
@@ -86,5 +89,8 @@ export function ordersApi(api: Api) {
       return api<AdminOrder[]>(`/api/admin/orders${suffix}`)
     },
     get: (id: number) => api<AdminOrder>(`/api/admin/orders/${id}`),
+    /** Expedie une commande en preparation, ou marque livree une commande expediee. */
+    changeStatus: (id: number, change: { status: 'SHIPPED' | 'DELIVERED'; carrier?: string; trackingNumber?: string }) =>
+      api<AdminOrder>(`/api/admin/orders/${id}/status`, json('PATCH', change)),
   }
 }

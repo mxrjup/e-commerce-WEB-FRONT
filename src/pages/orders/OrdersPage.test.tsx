@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes'
@@ -98,6 +98,42 @@ describe('O13 — back-office des commandes', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Commandes' }))
     expect(await screen.findByRole('heading', { name: 'Commandes' })).toBeInTheDocument()
+  })
+
+  it('ships an order with carrier and tracking number, then marks it delivered', async () => {
+    let current: Record<string, unknown> = { ...orders[0] }
+    const api = fakeApi((call) => {
+      if (call.method === 'GET' && call.path === `${ORDERS}/12`) return { status: 200, body: current }
+      if (call.method === 'PATCH' && call.path === `${ORDERS}/12/status`) {
+        current = { ...current, ...(call.body as object) }
+        return { status: 200, body: current }
+      }
+      return undefined
+    })
+    open('/orders/12')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Expédier' }))
+    const dialog = screen.getByRole('dialog', { name: 'Expédier CMD-2026-000012' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Expédier' }))
+    expect(within(dialog).getByText('Indiquez le transporteur.')).toBeInTheDocument()
+    expect(api.calls.some((call) => call.method === 'PATCH')).toBe(false)
+
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Transporteur/ }), 'Chronopost')
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Numéro de suivi/ }), 'XY123')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Expédier' }))
+
+    expect(await screen.findByText('XY123')).toBeInTheDocument()
+    expect(screen.getByText('Chronopost')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Marquer livrée' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Marquer livrée' }))
+    expect(await screen.findByText('CMD-2026-000012 est livrée.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Marquer livrée' })).not.toBeInTheDocument())
+
+    expect(api.calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+      { status: 'SHIPPED', carrier: 'Chronopost', trackingNumber: 'XY123' },
+      { status: 'DELIVERED' },
+    ])
   })
 
   it('shows the address number of an order placed before addresses were copied', async () => {

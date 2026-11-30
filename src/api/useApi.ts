@@ -19,6 +19,6 @@ export function useApi(): Api {
 }
 
 /** A JSON body for apiFetch. */
-export function json(method: 'POST' | 'PUT', body: unknown): RequestInit {
+export function json(method: 'POST' | 'PUT' | 'PATCH', body: unknown): RequestInit {
   return { method, body: JSON.stringify(body) }
 }
