@@ -8,7 +8,7 @@ import { formatDate } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { check, maxLength, required } from '../../lib/validation'
 import { SCOPES, type CreatedMcpToken, type CreateMcpTokenRequest, type McpScope } from './api'
-import { expiryOf, LIFETIMES, localDay, type Lifetime } from './lifetimes'
+import { expiryOf, LIFETIMES, localDay, MAX_LIFETIME_DAYS, type Lifetime } from './lifetimes'
 
 export function CreateTokenDialog({ open, onClose, onCreated, create }: {
   open: boolean
@@ -30,7 +30,8 @@ export function CreateTokenDialog({ open, onClose, onCreated, create }: {
     scopes: scopes.length === 0 ? 'Cochez au moins une portée.' : null,
     date: lifetime !== 'date' ? null
       : !date ? 'Choisissez une date.'
-        : expiry && expiry.getTime() <= now ? 'La date doit être dans le futur.' : null,
+        : expiry && expiry.getTime() <= now ? 'La date doit être dans le futur.'
+          : expiry && expiry.getTime() > now + (MAX_LIFETIME_DAYS + 1) * 24 * 60 * 60 * 1000 ? 'Un an au plus.' : null,
   }
   const shown = submitted ? errors : { name: null, scopes: null, date: null }
 
@@ -109,9 +110,7 @@ export function CreateTokenDialog({ open, onClose, onCreated, create }: {
           label="Expiration"
           value={lifetime}
           onChange={(event) => setLifetime(event.target.value as Lifetime)}
-          helperText={lifetime === 'never'
-            ? 'Il restera valide jusqu’à sa révocation.'
-            : expiry ? `Expire le ${formatDate(expiry.toISOString())}.` : ' '}
+          helperText={expiry ? `Expire le ${formatDate(expiry.toISOString())}.` : ' '}
           sx={{ flex: 1 }}
         >
           {LIFETIMES.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
@@ -125,7 +124,7 @@ export function CreateTokenDialog({ open, onClose, onCreated, create }: {
             error={Boolean(shown.date)}
             helperText={shown.date ?? 'Valide jusqu’à la fin de ce jour.'}
             sx={{ flex: 1 }}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: localDay(now) } }}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: localDay(now), max: localDay(now + MAX_LIFETIME_DAYS * 24 * 60 * 60 * 1000) } }}
           />
         )}
       </Stack>

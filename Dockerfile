@@ -25,6 +25,7 @@ RUN npm run build
 # fichiers peut etre en lecture seule.
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/checkout/ /usr/share/nginx/html/checkout/
 EXPOSE 8080

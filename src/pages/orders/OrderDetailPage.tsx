@@ -18,6 +18,7 @@ import { formatDateTime, formatPercent, formatPrice } from '../../lib/format'
 import { monoFont } from '../../theme'
 import { addressLines, deliveryModeLabel, orderStatusPresentation, ordersApi, type AdminOrder } from './api'
 import { ShipDialog } from './ShipDialog'
+import { customerDisplayName, findCustomerById, type Customer } from '../customers/api'
 
 export function OrderDetailPage() {
   const api = useApi()
@@ -143,7 +144,7 @@ export function OrderDetailPage() {
 
             <Paper variant="outlined" sx={{ p: 2.5, flex: 1 }}>
               <Typography variant="overline" color="text.secondary">Client</Typography>
-              <Typography variant="h6" sx={{ fontFamily: monoFont, mt: 1 }}>#{order.userId}</Typography>
+              <OrderCustomer userId={order.userId} />
             </Paper>
           </Stack>
 
@@ -215,5 +216,26 @@ export function OrderDetailPage() {
         </>
       ) : null}
     </>
+  )
+}
+
+/**
+ * Le client de la commande : nom, e-mail et lien vers sa fiche (audit A-22, « Client #9 » auparavant).
+ * Le front compose : la commande ne porte que l'identifiant, le nom vient du service Utilisateurs.
+ */
+function OrderCustomer({ userId }: { userId: number }) {
+  const api = useApi()
+  const load = useCallback((): Promise<Customer | null> => findCustomerById(api, userId), [api, userId])
+  const { data: customer, loading } = useLoad(load)
+  if (loading && !customer) return <Skeleton width={160} height={32} />
+  if (!customer) return <Typography variant="h6" sx={{ fontFamily: monoFont, mt: 1 }}>#{userId}</Typography>
+  return (
+    <Stack spacing={0.5} sx={{ mt: 1 }}>
+      <Typography variant="h6">{customerDisplayName(customer)}</Typography>
+      <Typography variant="body2" color="text.secondary">{customer.email}</Typography>
+      <Box>
+        <Button component={RouterLink} to={`/customers/${userId}`} size="small" sx={{ px: 0 }}>Voir la fiche client</Button>
+      </Box>
+    </Stack>
   )
 }
