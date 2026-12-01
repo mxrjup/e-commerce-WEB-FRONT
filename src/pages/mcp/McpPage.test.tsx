@@ -127,7 +127,7 @@ describe('times', () => {
   it('makes a chosen date last until the end of that day', () => {
     const end = expiryOf('date', '2026-12-31', now)!
     expect([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes()]).toEqual([2026, 11, 31, 23, 59])
-    expect(expiryOf('never', '', now)).toBeNull()
+    expect(expiryOf('date', '', now)).toBeNull()
     expect(expiryOf('30', '', now)!.getTime()).toBe(now + 30 * 24 * HOUR)
   })
 })
